@@ -1,0 +1,19 @@
+# Build artifacts (keep release gta6_mod_menu.asi, ignore test runner & objects)
+build/*.exe
+build/*.o
+build/*.obj
+build/*.pdb
+build/*.exp
+build/*.lib
+
+# Runtime logs & local user state
+*.log
+*_state.ini
+gta6_mod_menu.ini
+
+# Editor / OS clutter
+.vscode/
+.vs/
+*.user
+Thumbs.db
+Desktop.ini

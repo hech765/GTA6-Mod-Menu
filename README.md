@@ -1,54 +1,118 @@
-# GTA VI Mod Menu (`gta6_mod_menu.asi` v1.11.0)
+# GTA VI Mod Menu
 
-Standalone, zero-idle-CPU native `.asi` mod menu for **GTA VI (Xbox Series 1.0.2.1)** on **VODKA** (or Larp / VIctory) — zero ViceHook/VISE or external DLL dependencies.
+An all-in-one, lightweight in-game mod menu for **GTA VI** featuring a clean 7-tab dark-glass overlay, full control lock while navigating the menu, zero performance hit when closed, and instant access to **523 vehicles** (including **162 rare, unobtainable story & artist builds**), **117 weapons**, car tuning, player powers, weather & time control, money management, and a live Active Mods manager.
 
-![GTA VI Mod Menu v1.9.0 Preview](docs/ui_preview.png)
+![Rare & Special Vehicle Spawner and Active Mods Tab](docs/ui_spawner_active.png)
 
-## Highlights
-- **7-Tab Dark-Glass Overlay:** `VEHICLES | CAR MODS | WEAPONS | PLAYER | WORLD | MONEY | ACTIVE`
-- **Full In-Game Control Lock While Open:** Subclasses the game window `WndProc` and IAT-hooks `GetAsyncKeyState`, `GetRawInputData`, and `XInputGetState` so no keyboard, mouse, or controller inputs leak into the game while the menu is open (`F4` restores controls cleanly on release).
-- **Zero Idle Overhead:** 0% CPU when closed (DIB freed, thread sleeps `INFINITE`), strict dirty-rect GDI+ rendering while open, and non-blocking script-thread state machines (zero `Sleep()` calls on the game's script thread).
-- **194/194 Verified 1.0.2.1 Signatures:** Every hooked/invoked engine RVA is byte-verified against `game_scarlett_master.exe` at bind time and guarded with hardware VEH exception recovery (`seh_guard`).
+---
 
-## Features
-- **`VEHICLES` Tab (523 Vehicles / 18 Categories):**
-  - Live search (`/` or `Ctrl+F`) by name, model code, category, or `0x...` hash (with raw custom model fallback).
-  - **`Rare & Special` Category (162 Named Unobtainable Builds):** Spawn-only character, story, showroom, and real-world Artist Collaboration builds (`Dre'Quan's Dubsta (Widebody)`, `Freddie's / Fatstaks / Gilded / Red Queen Dubsta`, `Status RSX`, `Dolce Vita RSX`, `Itali RSX (Fang Stripes / Gellhorn Raceway Pro)`, `Raul's Tempesta`, `Dante's Vitello`, `Jason's Squalo`, `Artist Felipe Pantone Emerus`, `D*Face 'Shark Bait'`, etc.) fitted directly via `kAddPartRva` (bypassing mod-shop locks).
-  - **Police & Service Presets (34 Entries):** Includes all Police cruisers (`Police Buffalo`, `Police Lowline`, `Police Stanier`, `Police Granger`, `Police Gauntlet`, etc.) with automatic model-specific front pushbars/bullbars & police platereaders.
-- **`CAR MODS` Tab (17 Controls):**
-  - **Apply Max Engine Upgrade** (performance-only, zero cosmetic changes)
-  - **Cycle Real Game Body Kit** (cycles authentic in-game shop kits matched to vehicle class)
-  - **Apply Max Engine + Game Body Kit (MAXED)**
-  - **Reset Vehicle to Stock** (restores pre-mod factory part snapshot 1:1 or strips aftermarket upgrades, resets boosts & nitrous, repairs & washes)
-  - Repair & Wash, Flip Upright, Nitrous + Infinite Nitrous, Vehicle God Mode, Auto-Repair, Bulletproof Tires, Seatbelt, Engine Power Boost, Top Speed Boost, Dirt Level (`0.0–1.0`), Zero Gravity, and Remove All Trackers.
-- **`WEAPONS` Tab (117 Weapons + Trunk/Locker Fill):**
-  - **Add All Weapons to Locker / Trunk** (non-blocking batched deposit directly into GTA VI's shared Weapon Locker — accessible from both car trunks and Ammu-Nation gun lockers).
-  - **Equip Preset Loadout** (`Assault`, `Close Quarters`, `Marksman`, `Heavy`), **Refill All Weapon Ammo**, **Open Wardrobe & Trunk Storage**, and live-searchable catalog of all **117** GTA VI weapons.
-- **`PLAYER` Tab (32 Controls):**
-  - Live Health, Focus, Physique, and Character dashboard.
-  - Refresh Health/Focus, Refill Body Armour, Fill Consumables, Clean Up Ped, Always Max Health (Invincible), Infinite Focus & Stamina, Infinite Ammo (Current Weapon), No Reload, No Ragdoll, No Bike Ejection.
-  - **Physique & Stats:** Fitness Shape slider + Undo backup, Fatness / Weight Tier (`Lean` → `Max Fat`), Strength / Cardio / Focus Levels, Max Health & Stamina Cap.
-  - **World & Story:** Wanted Level controls, Police/Everyone Ignore, Run Speed, Super Jump, Criminal Profile (`Professional` → `Irredeemable`), Jason & Lucia Relationship slider (`0%–100%`).
-  - **Appearance & Characters:** Change Clothes (Random Saved Outfit), **Change Appearance (Random Style)** (MetaPed built-in looks + story/wardrobe fallback), **Open Wardrobe & Trunk (Anywhere)**, Bring Other Protagonist, and Swap Character (`Jason <-> Lucia`).
-- **`WORLD` Tab (Weather & Time):**
-  - Live Weather & Clock tiles, all **33** GTA VI `am_*` weather types with immediate cloud swap, Freeze / Release Weather, Rain Intensity (GPU timecycle modifiers), Wind Speed, Ground Wetness / Puddles, Snow / Frost Level, Trigger Lightning Flash, Time of Day presets, and Freeze Time.
-- **`MONEY` Tab:**
-  - Live **Wallet (Cash)**, **Bank (BuckMe)**, **Stash**, and **Total Net** cards with quick add/subtract and custom exact `$` amount entry.
-- **`ACTIVE` Tab:**
-  - Live list of all currently active Player, Car Mod, and World overrides with per-mod **`Undo` / `Revert`** and a one-click **`Turn Off All Active Mods`** button.
+## Rare & Special Vehicles Showcase
+
+Spawn rare, missable, and unobtainable vehicles directly in front of you — complete with custom widebodies, locked liveries, and special builds that regular mod shops cannot create.
+
+### Dre'Quan's Widebody Dubsta
+Matte-black widebody Benefactor Dubsta with the unique Dre Hood, carbon flared arches, red-ringed off-road wheels, dual side-exit exhausts, and custom red interior.
+![Dre'Quan's Widebody Dubsta](docs/drequans_dubsta.webp)
+
+### Status RSX — Gellhorn International Raceway Track Variant
+Crimson, black, and gold `#27` ReVolt America / Status track-prepped Grotti Itali RSX from Gellhorn International Raceway (alongside **Dolce Vita RSX**, **Itali RSX — Gellhorn Raceway Pro**, **Grotti Monster**, and **Fang Stripes**).
+![Status RSX at Gellhorn International Raceway](docs/status_rsx_gellhorn.jpg)
+
+### Sharktooth Grotti Itali RSX (Rare Street-Racer Style)
+Weathered dark street-racer Itali RSX inspiration with shark-mouth bumper graphics, gold-lipped 5-spoke wheels, yellow calipers, and underglow — alongside 160+ other named Rare & Special spawns in the menu.
+![Sharktooth Grotti Itali RSX](docs/sharktooth_rsx.webp)
+
+---
+
+## Full Menu Overview (All 7 Tabs)
+
+![All GTA VI Mod Menu Tabs](docs/ui_preview.png)
+
+---
+
+## Everything This Mod Can Do
+
+### 1. Vehicles Spawner (`VEHICLES` — 523 Vehicles)
+- **Instant Live Search:** Press `/` or `Ctrl+F` to search across all 523 vehicles by name, model, or category.
+- **Rare & Special Category (162 Named Builds):** Spawn brand-new unobtainable cars right in front of you without changing your current car:
+  - **Character & Story Vehicles:** Dre'Quan's Dubsta (Widebody), Freddie's Dubsta, Fatstaks Dubsta, Gilded Dubsta, Red Queen Dubsta, Raul's Tempesta, Dante's Vitello, Cousin Carlo's Akane, Jason's Squalo, Emilio's Lectro, Kyle's Mallard, Dr Sheehan's Airboat, Preacher's Moocher, Swampy Sal's Caddy, She's All That Blista, Finns Reclaimer.
+  - **Showroom & Unobtainable Supercars / Sports / Muscle:** Status RSX, Dolce Vita RSX, Itali RSX (Fang Stripes / Gellhorn Raceway Pro / Grotti Monster), Gold Rush / Mojito / Valiant Tempesta, Honeycomb / Royal Ruby / Seaspray Emerus, Big Cat Furia, Lipgloss Vitello, Enforcer / Oubliette Coquette, Bubblegum Growler, Buttermilk Comet Retro, Comet Retro (Widearch Kit), Burning / Pop Art Cypher, Drifter / Venturas BLVD Elegy, Monster Futo, Apocalypse / Rampant Stallion, Bullion / Revenant Gauntlet, Anarchist / Darkling / Kinetic / Murica Dominator, Blazin' / Soaring Phoenix, Rocket Slamvan, Narcos / Booty Bang Cavalcade, Big Shot Baller-STD, Lustrous Toros, Diamond / Princess Jubilee, Queen Bee Paragon, GILF Windsor, Tactical / Donk / Lowrider Caddy, Donk Verus, Beer Monster / Venomous Marshall, 1776 Phantom, Love Fist Shamal & Youga, Cherry Popper Boxville, and over 100 more.
+  - **14 Real-World Artist Collaborations:** Emerus (Felipe Pantone), Tempesta (Tristan Eaton), Vitello (Cleon Peterson), Cheetah (1010), Carbonizzare (Typoe), Baller ST-D (Marcus Blake), Toros (Tatiana Suarez), Sugoi (Queen Andrea), Hustler (Ron English), Blista (Ahol), FCR 1000 (D*Face 'Shark Bait' & 'Race Face'), and Burrito (Denial & HoxxoH).
+- **Police & Emergency Cruisers (With Real Front Pushbars):** Police Buffalo, Police Buffalo Classic, Police Lowline, Police Stanier, Police Granger, Police Gauntlet, Police Bison 1800, Police Landstalker, Police Montagne, Police Coquette, Valiant Tempesta (Police), Police Riot, Police APC, Police Buzzard, Coast Guard Granger 3600LX, Military Patriot, Taxis, and Emergency Boats — patrol cruisers automatically spawn with real police front bullbars & license plate readers.
+- **Every Base Vehicle Class:** Super, Sports, Sports Classics, Muscle, Coupes & Sedans, SUVs & Pickups, Motorcycles & Bicycles, Off-Road, Helicopters, Planes, Boats, Vans & Buses, Industrial & Utility, Trailers & Trains.
+
+### 2. Car Upgrades & Physics (`CAR MODS`)
+Works on the car you are driving (or the nearest car when on foot):
+- **Apply Max Engine Upgrade** — Maxes out under-the-hood engine & performance upgrades only (leaves your car's exterior cosmetics untouched).
+- **Cycle Real Game Body Kit** — Cycles through authentic in-game auto-shop full body kits tailored to your vehicle class.
+- **Apply Max Engine + Game Body Kit** — Full performance + authentic body kit in one click.
+- **Reset Vehicle to Stock** — Restores your car back to factory stock parts, clears power/speed boosts and nitrous, and cleans/repairs it.
+- **Repair & Wash Vehicle** — Instantly fixes all body/engine damage, flat tires, and washes dirt off.
+- **Flip Vehicle Upright** — Flips an overturned vehicle straight back onto its wheels.
+- **Add & Refill Nitrous** & **Infinite Nitrous** toggle.
+- **Vehicle God Mode** & **Auto-Repair Vehicle** toggles.
+- **Bulletproof Tires** & **Seatbelt (No Eject / No Bike Fall)** toggles.
+- **Engine Power Boost** (`1.0x` up to `5.0x`) & **Top Speed Boost** (`Stock` up to `+100%`).
+- **Vehicle Dirt Level** (`Clean` → `Light` → `Dusty` → `Muddy` → `Filthy`).
+- **Zero Gravity (Floaty Car)** toggle.
+- **Remove All Trackers** — Strips basic, integrated, advanced, and military trackers off any stolen car.
+
+### 3. Weapons & Trunk / Locker Loadouts (`WEAPONS` — 117 Weapons)
+- **Add All Weapons to Locker / Trunk** — Fills your shared Weapon Locker with all 117 GTA VI weapons, ready to grab from your **vehicle trunk** or any **Ammu-Nation gun locker**.
+- **Equip Preset Loadouts** — One-click loadouts: **Assault**, **Close Quarters**, **Marksman**, and **Heavy**.
+- **Refill All Weapon Ammo** — Tops up ammo across all carried guns.
+- **Open Wardrobe & Trunk Storage** — Opens the game's native wardrobe & car trunk storage menu anywhere on foot.
+- **Search & Equip Any Weapon** — Live search and category filter across all 117 weapons; press Enter to equip any weapon directly into your hands with full ammo without dropping your other guns.
+
+### 4. Character, Stats & Appearance (`PLAYER`)
+- **Live Status Dashboard:** Real-time Health, Focus, Physique (Muscle / Weight), and Character / Saved Outfits readout.
+- **Health & Survival:** Refresh Health to Max, Refresh Focus to Max, Refill Body Armour, Fill Consumables (food & meds), Clean Up Ped (removes blood & dirt), **Always Max Health (Invincible)**, **Infinite Focus & Stamina**.
+- **Combat & Movement:** **Infinite Ammo** (per held weapon), **No Reload (Infinite Clip)**, **No Ragdoll**, **No Bike Ejection**, **Run / Sprint Speed** (`1.0x`–`5.0x`), **Super Jump Height** (`5m`–`50m`).
+- **Body, Fitness & Skills:** **Fitness Shape** slider (`Base Lean` → `Peak Shredded` → `Heavy Muscular`) with **Undo Last Fitness Edit**, **Fatness / Weight Tier** (`Lean`, `Average`, `Overweight`, `Max Fat`), individual **Strength**, **Cardio**, and **Focus** skill levels, and **Max Health & Stamina Capacity** (`100`–`1000`).
+- **Police & Stealth:** **Never Wanted**, **Clear Wanted Level**, **Set Wanted Level** (`0`–`6` stars), **Police Ignore Player**, **Everyone Ignore Player**.
+- **Story & Characters:** Adjust **Criminal Profile** (`Professional` → `Irredeemable`), adjust **Jason & Lucia Relationship** (`0%`–`100%`), **Bring Other Protagonist** to you, and **Swap Character (`Jason <-> Lucia`)** on the spot.
+- **Clothes & Appearance:**
+  - **Change Clothes (Random Saved)** — Switches randomly between your saved outfits.
+  - **Change Appearance (Random Style)** — Cycles through built-in character looks and story outfits.
+  - **Open Wardrobe & Trunk (Anywhere)** — Opens the game's full wardrobe & trunk menu anywhere in free roam.
+
+### 5. Weather & Time of Day (`WORLD`)
+- **Live Weather & World Clock Display.**
+- **All 33 Weather Types** — Sunny, Partly Cloudy, Foggy, Rain, Heavy Showers, Thunder, Tropical Storm, Hurricane, Sandstorm, and more (with instant cloud transitions).
+- **Freeze Current Weather** & **Release Weather to Game Cycle**.
+- **Rain Intensity** (`Weather Decides`, `None`, `Drizzle`, `Light Rain`, `Rain`, `Heavy Rain`).
+- **Wind Speed** (`Calm` → `Gale`).
+- **Ground Wetness & Puddles** (`Dry` → `Soaked 100%`).
+- **Snow / Frost Level** (`Off`, `Flurries`, `Light`, `Medium`, `Heavy`, `Blizzard`).
+- **Trigger Lightning Flash** on demand.
+- **Time of Day Presets** (`Dawn`, `Morning`, `Noon`, `Afternoon`, `Golden Hour`, `Night`, `Midnight`) & **Freeze Time of Day**.
+
+### 6. Money Manager (`MONEY`)
+- Live display of **Wallet (Cash)**, **Bank (BuckMe)**, **Stash**, and **Total Net Worth**.
+- Switch between **Wallet**, **Bank (BuckMe)**, and **Stash** to quick-add, quick-subtract, fill wallet, or type any custom exact dollar amount.
+
+### 7. Active Mods Manager (`ACTIVE`)
+- Automatically lists every currently enabled Player, Car Mod, and World toggle/override in one place.
+- Press **Enter** on any active mod to **Undo / Turn Off** just that one.
+- **Turn Off All Active Mods** — One-click reset to turn every active mod off and return straight to stock gameplay.
+
+---
 
 ## Controls
-- **`F4`** (or controller **`RB + D-Pad Up`**): Open / close Mod Menu
-- **`Tab` / `Shift+Tab`** (or **`RB` / `LB`**): Switch tabs forward / backward
-- **`/` or `Ctrl+F`**: Jump to Search bar (`VEHICLES` / `WEAPONS`)
-- **`Up` / `Down` / `PgUp` / `PgDn`**: Navigate & scroll
-- **`Left` / `Right`**: Adjust sliders, categories, and money buckets
-- **`Enter` / `Space`** (or **`A`**): Apply / spawn / equip / toggle
-- **`Esc`** (or **`B`**): Exit search / close menu
 
-## Build & Install
-Requires MSYS2 MinGW64 `g++` (`C:\msys64\mingw64\bin\g++.exe`):
-```powershell
-.\build.ps1 -Install
-```
-This compiles `build\gta6_mod_menu.asi` (x86_64, C++20, `-O3`, static runtime), runs all unit tests and verifies all 194/194 PE signatures against `game_scarlett_master.exe`, and installs the `.asi` into `VODKA\mods\`.
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Open / Close Mod Menu | `F4` | `RB + D-Pad Up` |
+| Switch Tabs | `Tab` / `Shift + Tab` | `RB` / `LB` |
+| Navigate / Scroll | `Up` / `Down` / `PgUp` / `PgDn` | `D-Pad Up / Down` |
+| Change Slider / Category / Bucket | `Left` / `Right` | `D-Pad Left / Right` |
+| Search (Vehicles & Weapons) | `/` or `Ctrl + F` | — |
+| Select / Spawn / Equip / Toggle / Undo | `Enter` or `Space` | `A` |
+| Back / Close Menu | `Esc` | `B` |
+
+*(While the menu is open, all in-game controls are automatically paused so navigating the menu never triggers game actions.)*
+
+---
+
+## Installation
+Drop **`build/gta6_mod_menu.asi`** into your launcher's `mods\` folder and press **`F4`** in-game.

@@ -323,10 +323,9 @@ void render_menu(HWND hwnd, DibSurface& surf, UiFonts& F, const MenuState& s, co
     float y = pad;
 
     // ---- HEADER ----
-    g.DrawString(L"GTA VI", -1, F.title.get(), RectF(pad, y, 76.0f * sc, header_h), &F.sf_left, &white_br);
-    g.DrawString(L"MOD MENU", -1, F.tab.get(), RectF(pad + 66.0f * sc, y + 1.0f * sc, 100.0f * sc, header_h), &F.sf_left, &pink_br);
+    g.DrawString(L"GTA VI", -1, F.title.get(), RectF(pad, y, 84.0f * sc, header_h), &F.sf_left, &white_br);
     if (s.busy) {
-        g.DrawString(L"Applying...", -1, F.sub.get(), RectF(pad + 150.0f * sc, y + 1.0f * sc, 110.0f * sc, header_h),
+        g.DrawString(L"Applying...", -1, F.sub.get(), RectF(pad + 76.0f * sc, y + 1.0f * sc, 110.0f * sc, header_h),
                      &F.sf_left, &gold_br);
     }
 
@@ -1150,14 +1149,10 @@ void render_menu(HWND hwnd, DibSurface& surf, UiFonts& F, const MenuState& s, co
     Pen st_pen(s.status_ok ? Color(85, 92, 236, 162) : Color(110, 255, 128, 138), 1.0f);
     stroke_round(g, st_pen, pad, y, content_w, status_h, 8.0f * sc);
 
-    float dot_sz = 6.5f * sc;
-    SolidBrush dot_br(s.status_ok ? Color(255, 92, 236, 162) : Color(255, 255, 128, 138));
-    g.FillEllipse(&dot_br, pad + 11.0f * sc, y + (status_h - dot_sz) * 0.5f, dot_sz, dot_sz);
-
     std::wstring st_txt = s.status_msg.empty() ? L"Ready" : utf8_to_wide(s.status_msg);
     SolidBrush st_fg(s.status_ok ? Color(255, 178, 248, 208) : Color(255, 255, 182, 186));
     g.DrawString(st_txt.c_str(), -1, F.hint.get(),
-                 RectF(pad + 24.0f * sc, y, content_w - 34.0f * sc, status_h),
+                 RectF(pad + 12.0f * sc, y, content_w - 24.0f * sc, status_h),
                  &F.sf_left, &st_fg);
     y += status_h + 8.0f * sc;
 

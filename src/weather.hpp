@@ -48,6 +48,7 @@ const char* snow_preset_label(int idx);
 const char* time_preset_label(int idx);
 
 WorldStatus read_status();
+WorldStatus get_cached_status();
 
 WeatherResult apply_weather(int type_idx);
 WeatherResult set_weather_frozen(bool frozen);

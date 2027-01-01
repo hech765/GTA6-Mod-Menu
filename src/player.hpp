@@ -149,6 +149,9 @@ PlayerResult set_super_jump_idx(int idx);
 
 // Per-weapon Infinite Ammo toggle for the particular weapon currently in the player's hands
 PlayerResult toggle_current_weapon_infinite_ammo();
+int          get_inf_ammo_weapon_count();
+PlayerResult clear_all_infinite_ammo();
+bool         has_any_fitness_undo();
 
 // Fatness / Weight Tier (independent of muscle/strength)
 PlayerResult apply_fatness_tier(int tier_idx);

@@ -216,6 +216,94 @@ std::vector<mm::MenuRow> build_world_rows(const mm::weather::WorldStatus& ws,
     };
 }
 
+enum class ActiveModKind {
+    DisableAll = 0,
+    AlwaysMaxHealth,
+    InfFocusStamina,
+    InfAmmo,
+    NoReload,
+    NoRagdoll,
+    NoBikeEjection,
+    NeverWanted,
+    PoliceIgnore,
+    EveryoneIgnore,
+    RunSpeed,
+    SuperJump,
+    FitnessUndo,
+    InfNitrous,
+    VehGodMode,
+    AutoRepair,
+    BulletproofTires,
+    Seatbelt,
+    PowerBoost,
+    TopSpeedBoost,
+    DirtLevel,
+    ZeroGravity,
+    WeatherOverride,
+    RainOverride,
+    WindOverride,
+    WetnessOverride,
+    SnowOverride,
+    TimeFrozen,
+};
+
+struct ActiveModItem {
+    ActiveModKind kind;
+    std::string label;
+    std::string category;
+    std::string badge;
+};
+
+std::vector<ActiveModItem> collect_active_mods() {
+    std::vector<ActiveModItem> out;
+    auto push = [&](ActiveModKind k, std::string lbl, std::string cat, std::string badge = "Undo") {
+        out.push_back({k, std::move(lbl), std::move(cat), std::move(badge)});
+    };
+
+    if (mm::player::is_always_max_health())      push(ActiveModKind::AlwaysMaxHealth, "Always Max Health (Invincible)", "Player");
+    if (mm::player::is_infinite_focus_stamina()) push(ActiveModKind::InfFocusStamina, "Infinite Focus & Stamina", "Player");
+    int inf_w = mm::player::get_inf_ammo_weapon_count();
+    if (inf_w > 0)                               push(ActiveModKind::InfAmmo, "Infinite Ammo (" + std::to_string(inf_w) + (inf_w == 1 ? " Weapon)" : " Weapons)"), "Player");
+    if (mm::player::is_no_reload())              push(ActiveModKind::NoReload, "No Reload (Infinite Clip)", "Player");
+    if (mm::player::is_no_ragdoll())             push(ActiveModKind::NoRagdoll, "No Ragdoll", "Player");
+    if (mm::player::is_no_bike_ejection())       push(ActiveModKind::NoBikeEjection, "No Bike Ejection", "Player");
+    if (mm::player::is_never_wanted())           push(ActiveModKind::NeverWanted, "Never Wanted", "Player");
+    if (mm::player::is_police_ignore())          push(ActiveModKind::PoliceIgnore, "Police Ignore Player", "Player");
+    if (mm::player::is_everyone_ignore())        push(ActiveModKind::EveryoneIgnore, "Everyone Ignore Player", "Player");
+    int rs = mm::player::get_run_speed_idx();
+    if (rs > 0)                                  push(ActiveModKind::RunSpeed, std::string("Run / Sprint Speed (") + mm::player::run_speed_preset_label(rs) + ")", "Player");
+    int sj = mm::player::get_super_jump_idx();
+    if (sj > 0)                                  push(ActiveModKind::SuperJump, std::string("Super Jump (") + mm::player::super_jump_preset_label(sj) + ")", "Player");
+
+    auto cs = mm::vehicles::get_car_mod_status();
+    if (cs.infinite_nitrous)                     push(ActiveModKind::InfNitrous, "Infinite Nitrous", "Car Mods");
+    if (cs.vehicle_god_mode)                     push(ActiveModKind::VehGodMode, "Vehicle God Mode", "Car Mods");
+    if (cs.auto_repair)                          push(ActiveModKind::AutoRepair, "Auto-Repair Vehicle", "Car Mods");
+    if (cs.bulletproof_tires)                    push(ActiveModKind::BulletproofTires, "Bulletproof Tires", "Car Mods");
+    if (cs.seatbelt)                             push(ActiveModKind::Seatbelt, "Seatbelt (No Eject / Bike Fall)", "Car Mods");
+    if (cs.power_boost_idx > 0)                  push(ActiveModKind::PowerBoost, std::string("Engine Power Boost (") + mm::vehicles::power_boost_label(cs.power_boost_idx) + ")", "Car Mods");
+    if (cs.top_speed_idx > 0)                    push(ActiveModKind::TopSpeedBoost, std::string("Top Speed Boost (") + mm::vehicles::top_speed_label(cs.top_speed_idx) + ")", "Car Mods");
+    if (cs.dirt_level_idx > 0)                   push(ActiveModKind::DirtLevel, std::string("Vehicle Dirt Level (") + mm::vehicles::dirt_level_label(cs.dirt_level_idx) + ")", "Car Mods");
+    if (cs.zero_gravity)                         push(ActiveModKind::ZeroGravity, "Zero Gravity (Floaty Car)", "Car Mods");
+
+    auto ws = mm::weather::get_cached_status();
+    if (ws.weather_forced || ws.weather_frozen) {
+        std::string wlbl = ws.weather_forced
+            ? (std::string("Weather: ") + mm::weather::weather_type_label(ws.weather_idx) + (ws.weather_frozen ? " (Frozen)" : ""))
+            : "Weather Frozen";
+        push(ActiveModKind::WeatherOverride, wlbl, "World");
+    }
+    if (ws.rain_idx > 0)                         push(ActiveModKind::RainOverride, std::string("Rain Override (") + mm::weather::rain_preset_label(ws.rain_idx) + ")", "World");
+    if (ws.wind_idx > 0)                         push(ActiveModKind::WindOverride, std::string("Wind Override (") + mm::weather::wind_preset_label(ws.wind_idx) + ")", "World");
+    if (ws.wetness_idx > 0)                      push(ActiveModKind::WetnessOverride, std::string("Ground Wetness (") + mm::weather::wetness_preset_label(ws.wetness_idx) + ")", "World");
+    if (ws.snow_idx > 0)                         push(ActiveModKind::SnowOverride, std::string("Snow / Frost (") + mm::weather::snow_preset_label(ws.snow_idx) + ")", "World");
+    if (ws.time_frozen)                          push(ActiveModKind::TimeFrozen, "Freeze Time of Day", "World");
+
+    if (mm::player::has_any_fitness_undo())      push(ActiveModKind::FitnessUndo, "Fitness / Physique Edit", "Player", "Revert");
+
+    return out;
+}
+
 struct PlayerSliderState {
     int fitness_preset = mm::player::kDefaultFitnessPreset;
     int fatness_tier = 0;
@@ -311,7 +399,7 @@ DWORD WINAPI main_thread_proc(LPVOID) {
 
     auto dir = mm::module_dir(g_self);
     mm::Logger::init(dir / "gta6_mod_menu.log");
-    mm::Logger::write("GTA VI Mod Menu v1.9.0 starting...");
+    mm::Logger::write("GTA VI Mod Menu v1.10.0 starting...");
 
     wchar_t mname[64];
     swprintf(mname, 64, L"Local\\GTA6ModMenu_%lu", GetCurrentProcessId());
@@ -377,6 +465,7 @@ DWORD WINAPI main_thread_proc(LPVOID) {
     int weap_preset_pick = 0;
     int weap_cat_idx = 0;
     std::vector<mm::weapons::WeaponEntry> filtered_weaps;
+    std::vector<ActiveModItem> active_items;
     WorldSliderState wsl{};
 
     mm::MenuState ui{};
@@ -510,6 +599,38 @@ DWORD WINAPI main_thread_proc(LPVOID) {
         sync_world_scroll();
     };
 
+    auto sync_active_scroll = [&] {
+        int total = static_cast<int>(ui.active_rows.size());
+        if (total <= 0) { ui.active_cursor = ui.active_scroll = 0; return; }
+        ui.active_cursor = std::clamp(ui.active_cursor, 0, total - 1);
+        if (ui.active_cursor < ui.active_scroll) ui.active_scroll = ui.active_cursor;
+        if (ui.active_cursor >= ui.active_scroll + mm::kVisibleActiveRows) {
+            ui.active_scroll = ui.active_cursor - mm::kVisibleActiveRows + 1;
+        }
+        int max_s = std::max(0, total - mm::kVisibleActiveRows);
+        ui.active_scroll = std::clamp(ui.active_scroll, 0, max_s);
+    };
+
+    auto refresh_active_mods = [&] {
+        auto list = collect_active_mods();
+        ui.active_count = static_cast<int>(list.size());
+        active_items.clear();
+        ui.active_rows.clear();
+        active_items.push_back({ActiveModKind::DisableAll, "Turn Off All Active Mods", "",
+                                list.empty() ? "None" : "Off All"});
+        ui.active_rows.push_back(make_row("Turn Off All Active Mods", list.empty() ? "None" : "Off All"));
+        for (auto& it : list) {
+            mm::MenuRow r{};
+            r.label = it.label;
+            r.sub   = it.category;
+            r.badge = it.badge;
+            ui.active_rows.push_back(std::move(r));
+            active_items.push_back(std::move(it));
+        }
+        sync_active_scroll();
+    };
+    refresh_active_mods();
+
     auto sync_money_rows = [&] {
         auto acts = build_money_actions(ui.money_bucket, cfg);
         ui.money_rows.clear();
@@ -620,6 +741,7 @@ DWORD WINAPI main_thread_proc(LPVOID) {
     ULONGLONG last_player_act_ms = 0;
     ULONGLONG last_world_act_ms = 0;
     ULONGLONG last_weap_act_ms = 0;
+    ULONGLONG last_active_act_ms = 0;
 
     mm::Logger::write("boot: ready — press %s in-game to open GTA VI Mod Menu", cfg.toggle_key_label.c_str());
 
@@ -695,6 +817,8 @@ DWORD WINAPI main_thread_proc(LPVOID) {
                 } else if (ui.tab == mm::MainTab::World) {
                     refresh_world_status(true);
                     last_world_ms = now_ms;
+                } else if (ui.tab == mm::MainTab::Active) {
+                    refresh_active_mods();
                 }
                 dirty = true;
             } else {
@@ -754,7 +878,7 @@ DWORD WINAPI main_thread_proc(LPVOID) {
                                (ui.tab == mm::MainTab::Money && ui.money_input_mode != mm::MoneyInputMode::None);
 
             // Switch top tabs with Tab / Shift+Tab (or LB/RB on controller):
-            // VEHICLES -> CAR MODS -> WEAPONS -> PLAYER -> WORLD -> MONEY
+            // VEHICLES -> CAR MODS -> WEAPONS -> PLAYER -> WORLD -> MONEY -> ACTIVE
             bool tab_pressed = keys.edge(VK_TAB);
             bool next_tab = (tab_pressed && !keys.held(VK_SHIFT)) || (!typing_text && pad_edge(pad_rb, prev_pad_rb));
             bool prev_tab = (tab_pressed && keys.held(VK_SHIFT))  || (!typing_text && pad_edge(pad_lb, prev_pad_lb));
@@ -764,7 +888,7 @@ DWORD WINAPI main_thread_proc(LPVOID) {
                 ui.money_input_mode = mm::MoneyInputMode::None;
                 ui.money_digits.clear();
                 int t = static_cast<int>(ui.tab);
-                t = (t + (next_tab ? 1 : 5)) % 6;
+                t = (t + (next_tab ? 1 : 6)) % 7;
                 ui.tab = static_cast<mm::MainTab>(t);
                 if (ui.tab == mm::MainTab::Money) {
                     refresh_balances();
@@ -777,8 +901,106 @@ DWORD WINAPI main_thread_proc(LPVOID) {
                 } else if (ui.tab == mm::MainTab::World) {
                     refresh_world_status(true);
                     last_world_ms = now_ms;
+                } else if (ui.tab == mm::MainTab::Active) {
+                    refresh_active_mods();
                 }
                 dirty = true;
+            } else if (ui.tab == mm::MainTab::Active) {
+                // ---- ACTIVE MODS TAB (Undo any active mod or Turn Off All) ----
+                bool go_close = keys.edge(VK_ESCAPE) || pad_edge(pad_b, prev_pad_b);
+                bool go_up    = keys.repeat(VK_UP, now_ms) || keys.repeat(VK_NUMPAD8, now_ms) || pad_edge(pad_up, prev_pad_up);
+                bool go_down  = keys.repeat(VK_DOWN, now_ms) || keys.repeat(VK_NUMPAD2, now_ms) || pad_edge(pad_down, prev_pad_down);
+                bool go_pgup  = keys.repeat(VK_PRIOR, now_ms);
+                bool go_pgdn  = keys.repeat(VK_NEXT, now_ms);
+                bool go_exec  = keys.edge(VK_RETURN) || keys.edge(VK_SPACE) || keys.edge(VK_NUMPAD5) || pad_edge(pad_a, prev_pad_a);
+
+                int n = static_cast<int>(active_items.size());
+                if (go_close) {
+                    close_menu_cleanly();
+                    keys.clear();
+                    continue;
+                } else if (go_up && n > 0) {
+                    ui.active_cursor = (ui.active_cursor + n - 1) % n;
+                    sync_active_scroll();
+                    dirty = true;
+                } else if (go_down && n > 0) {
+                    ui.active_cursor = (ui.active_cursor + 1) % n;
+                    sync_active_scroll();
+                    dirty = true;
+                } else if (go_pgup && n > 0) {
+                    ui.active_cursor = std::max(0, ui.active_cursor - mm::kVisibleActiveRows);
+                    sync_active_scroll();
+                    dirty = true;
+                } else if (go_pgdn && n > 0) {
+                    ui.active_cursor = std::min(n - 1, ui.active_cursor + mm::kVisibleActiveRows);
+                    sync_active_scroll();
+                    dirty = true;
+                } else if (go_exec && ui.active_cursor >= 0 && ui.active_cursor < n && (now_ms - last_active_act_ms >= 220)) {
+                    last_active_act_ms = now_ms;
+                    ui.busy = true;
+                    overlay->set_state(ui);
+
+                    auto undo_one = [&](ActiveModKind k, std::string& out_msg, bool& out_ok) {
+                        switch (k) {
+                            case ActiveModKind::AlwaysMaxHealth:  { auto r = mm::player::set_always_max_health(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::InfFocusStamina:  { auto r = mm::player::set_infinite_focus_stamina(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::InfAmmo:          { auto r = mm::player::clear_all_infinite_ammo(); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::NoReload:         { auto r = mm::player::set_no_reload(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::NoRagdoll:        { auto r = mm::player::set_no_ragdoll(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::NoBikeEjection:   { auto r = mm::player::set_no_bike_ejection(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::NeverWanted:      { auto r = mm::player::set_never_wanted(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::PoliceIgnore:     { auto r = mm::player::set_police_ignore(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::EveryoneIgnore:   { auto r = mm::player::set_everyone_ignore(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::RunSpeed:         { psl.run_speed_idx = 0; auto r = mm::player::set_run_speed_idx(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::SuperJump:        { psl.super_jump_idx = 0; auto r = mm::player::set_super_jump_idx(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::FitnessUndo:      { auto r = mm::player::undo_last_fitness(); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::InfNitrous:       { auto r = mm::vehicles::set_infinite_nitrous(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::VehGodMode:       { auto r = mm::vehicles::set_vehicle_god_mode(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::AutoRepair:       { auto r = mm::vehicles::set_auto_repair(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::BulletproofTires: { auto r = mm::vehicles::set_bulletproof_tires(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::Seatbelt:         { auto r = mm::vehicles::set_seatbelt(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::PowerBoost:       { power_pick = 0; auto r = mm::vehicles::apply_power_boost(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::TopSpeedBoost:    { speed_pick = 0; auto r = mm::vehicles::apply_top_speed_boost(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::DirtLevel:        { dirt_pick = 0; auto r = mm::vehicles::apply_dirt_level(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::ZeroGravity:      { auto r = mm::vehicles::set_vehicle_gravity(false); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::WeatherOverride:  { auto r = mm::weather::release_weather(); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::RainOverride:     { wsl.rain_pick = 0; auto r = mm::weather::apply_rain_preset(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::WindOverride:     { wsl.wind_pick = 0; auto r = mm::weather::apply_wind_preset(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::WetnessOverride:  { wsl.wet_pick = 0; auto r = mm::weather::apply_wetness_preset(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::SnowOverride:     { wsl.snow_pick = 0; auto r = mm::weather::apply_snow_preset(0); out_ok = r.ok; out_msg = r.message; break; }
+                            case ActiveModKind::TimeFrozen:       { auto r = mm::weather::set_time_frozen(false); out_ok = r.ok; out_msg = r.message; break; }
+                            default: out_ok = true; out_msg = "Nothing to undo"; break;
+                        }
+                    };
+
+                    const ActiveModKind chosen = active_items[ui.active_cursor].kind;
+                    std::string msg;
+                    bool ok = true;
+                    if (chosen == ActiveModKind::DisableAll) {
+                        int turned_off = 0;
+                        auto snap = active_items;
+                        for (const auto& item : snap) {
+                            if (item.kind == ActiveModKind::DisableAll || item.kind == ActiveModKind::FitnessUndo) continue;
+                            std::string tmp_m;
+                            bool tmp_ok = false;
+                            undo_one(item.kind, tmp_m, tmp_ok);
+                            ++turned_off;
+                        }
+                        ok = true;
+                        msg = (turned_off > 0)
+                            ? ("Turned off all " + std::to_string(turned_off) + " active mods")
+                            : "All mods are already OFF";
+                    } else {
+                        undo_one(chosen, msg, ok);
+                    }
+
+                    ui.busy = false;
+                    ui.status_ok = ok;
+                    ui.status_msg = msg;
+                    ++ui.status_seq;
+                    refresh_active_mods();
+                    dirty = true;
+                }
             } else if (ui.tab == mm::MainTab::Weapons) {
                 // ---- WEAPONS TAB ----
                 if (ui.searching_weapons) {

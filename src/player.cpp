@@ -1562,6 +1562,39 @@ PlayerResult toggle_current_weapon_infinite_ammo() {
     return res;
 }
 
+int get_inf_ammo_weapon_count() {
+    return g_inf_ammo_count.load(std::memory_order_relaxed);
+}
+
+PlayerResult clear_all_infinite_ammo() {
+    if (!g_bound) return {false, "Player module not bound"};
+    int cleared = 0;
+    dispatch::run_sync([&] {
+        ScriptEntity se = get_player_script_entity();
+        for (uint32_t w : g_inf_ammo_weapons) {
+            if (se.valid()) {
+                seh::run_guarded([&] {
+                    reinterpret_cast<SetPedInfAmmoFn>(g_base + kSetPedInfiniteAmmoInnerRva)(&se, 0u, w);
+                });
+            }
+            ++cleared;
+        }
+        g_inf_ammo_weapons.clear();
+        g_inf_ammo_count.store(0, std::memory_order_release);
+        refresh_script_tick_need();
+    }, 300);
+    if (cleared == 0 && g_inf_ammo_count.load(std::memory_order_relaxed) > 0) {
+        g_inf_ammo_weapons.clear();
+        g_inf_ammo_count.store(0, std::memory_order_release);
+        refresh_script_tick_need();
+    }
+    return {true, "Infinite Ammo disabled for all weapons"};
+}
+
+bool has_any_fitness_undo() {
+    return g_undo[0].valid || g_undo[1].valid;
+}
+
 PlayerResult apply_criminal_profile(int profile_idx) {
     if (!g_bound) return {false, "Player module not bound"};
     profile_idx = std::clamp(profile_idx, 0, kCriminalProfileCount - 1);

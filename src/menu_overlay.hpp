@@ -21,6 +21,7 @@ enum class MainTab : int {
     Player   = 3,
     World    = 4,
     Money    = 5,
+    Active   = 6,
 };
 
 enum class MoneyInputMode {
@@ -96,6 +97,12 @@ struct MenuState {
     std::string money_digits;
     std::vector<MenuRow> money_rows;
 
+    // Active Mods tab state (lists all currently active mods with per-item Undo + Disable All)
+    int active_cursor = 0;
+    int active_scroll = 0;
+    int active_count = 0;
+    std::vector<MenuRow> active_rows;
+
     // Shared status banner
     std::string status_msg;
     bool status_ok = true;
@@ -107,6 +114,7 @@ constexpr int kVisibleCarRows    = 10;
 constexpr int kVisibleWeapRows   = 7;
 constexpr int kVisiblePlayerRows = 10;
 constexpr int kVisibleWorldRows  = 10;
+constexpr int kVisibleActiveRows = 10;
 
 class MenuOverlay {
 public:

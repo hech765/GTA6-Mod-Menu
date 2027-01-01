@@ -174,7 +174,7 @@ struct UiFonts {
         ff = std::make_unique<FontFamily>(L"Segoe UI");
         title    = std::make_unique<Font>(ff.get(), 16.5f * sc, FontStyleBold, UnitPixel);
         sub      = std::make_unique<Font>(ff.get(), 11.2f * sc, FontStyleRegular, UnitPixel);
-        tab      = std::make_unique<Font>(ff.get(), 10.2f * sc, FontStyleBold, UnitPixel);
+        tab      = std::make_unique<Font>(ff.get(), 9.6f * sc,  FontStyleBold, UnitPixel);
         micro    = std::make_unique<Font>(ff.get(), 9.8f * sc,  FontStyleBold, UnitPixel);
         stat_val = std::make_unique<Font>(ff.get(), 14.5f * sc, FontStyleBold, UnitPixel);
         row      = std::make_unique<Font>(ff.get(), 13.2f * sc, FontStyleRegular, UnitPixel);
@@ -265,6 +265,10 @@ void render_menu(HWND hwnd, DibSurface& surf, UiFonts& F, const MenuState& s, co
         const float opt_row_h = 33.0f * sc;
         int vis = std::min<int>(kVisibleWorldRows, std::max<int>(1, static_cast<int>(s.world_rows.size())));
         body_h = info_h + 10.0f * sc + static_cast<float>(vis) * opt_row_h;
+    } else if (s.tab == MainTab::Active) {
+        const float info_h = 52.0f * sc;
+        const float opt_row_h = 33.0f * sc;
+        body_h = info_h + 10.0f * sc + static_cast<float>(kVisibleActiveRows) * opt_row_h;
     } else {
         const float bal_h = 92.0f * sc;
         const float sub_tabs_h = 30.0f * sc;
@@ -273,7 +277,7 @@ void render_menu(HWND hwnd, DibSurface& surf, UiFonts& F, const MenuState& s, co
                  static_cast<float>(s.money_rows.size()) * (30.0f * sc) + inp_h;
     }
 
-    const int card_w = static_cast<int>(std::lround(512.0f * sc));
+    const int card_w = static_cast<int>(std::lround(548.0f * sc));
     const int card_h = static_cast<int>(std::lround(
         pad + header_h + 10.0f * sc + main_tabs_h + 12.0f * sc + body_h +
         10.0f * sc + status_h + 8.0f * sc + footer_h + pad * 0.85f));
@@ -339,11 +343,11 @@ void render_menu(HWND hwnd, DibSurface& surf, UiFonts& F, const MenuState& s, co
     stroke_round(g, seg_pen, pad, y, content_w, main_tabs_h, 10.0f * sc);
 
     float mtab_inset = 3.0f * sc;
-    float mtab_gap = 2.5f * sc;
-    float mtab_w = (content_w - mtab_inset * 2.0f - mtab_gap * 5.0f) / 6.0f;
+    float mtab_gap = 2.0f * sc;
+    float mtab_w = (content_w - mtab_inset * 2.0f - mtab_gap * 6.0f) / 7.0f;
     float mtab_h = main_tabs_h - mtab_inset * 2.0f;
-    const wchar_t* mtab_names[6] = { L"VEHICLES", L"CAR MODS", L"WEAPONS", L"PLAYER", L"WORLD", L"MONEY" };
-    for (int i = 0; i < 6; ++i) {
+    const wchar_t* mtab_names[7] = { L"VEHICLES", L"CAR MODS", L"WEAPONS", L"PLAYER", L"WORLD", L"MONEY", L"ACTIVE" };
+    for (int i = 0; i < 7; ++i) {
         float tx = pad + mtab_inset + i * (mtab_w + mtab_gap);
         float ty = y + mtab_inset;
         bool active = (static_cast<int>(s.tab) == i);
@@ -963,6 +967,89 @@ void render_menu(HWND hwnd, DibSurface& surf, UiFonts& F, const MenuState& s, co
         }
         y = list_top + static_cast<float>(vis_rows) * opt_row_h;
 
+    } else if (s.tab == MainTab::Active) {
+        // ---- ACTIVE MODS HEADER CARD ----
+        const float info_h = 52.0f * sc;
+        SolidBrush pbg(Color(195, 20, 24, 36));
+        fill_round(g, pbg, pad, y, content_w, info_h, 10.0f * sc);
+        Color hdr_acc = (s.active_count > 0) ? Color(255, 255, 108, 174) : Color(255, 92, 236, 162);
+        Pen ppen(Color(75, hdr_acc.GetR(), hdr_acc.GetG(), hdr_acc.GetB()), 1.0f);
+        stroke_round(g, ppen, pad, y, content_w, info_h, 10.0f * sc);
+
+        std::string hdr_title = (s.active_count > 0)
+            ? (std::to_string(s.active_count) + (s.active_count == 1 ? " ACTIVE MOD" : " ACTIVE MODS"))
+            : "ALL MODS OFF (STOCK)";
+        SolidBrush hdr_br(hdr_acc);
+        g.DrawString(utf8_to_wide(hdr_title).c_str(), -1, F.micro.get(),
+                     RectF(pad + 13.0f * sc, y + 8.0f * sc, content_w * 0.65f, 14.0f * sc), &F.sf_left, &hdr_br);
+        if (!s.active_rows.empty()) {
+            std::wstring cnt_str = utf8_to_wide(std::to_string(s.active_cursor + 1) + " / " +
+                                                std::to_string(s.active_rows.size()));
+            g.DrawString(cnt_str.c_str(), -1, F.micro.get(),
+                         RectF(pad + content_w * 0.65f, y + 8.0f * sc, content_w * 0.35f - 13.0f * sc, 14.0f * sc),
+                         &F.sf_right, &muted_br);
+        }
+        g.DrawString(L"Press Enter on any active mod to undo it, or Turn Off All", -1, F.sub.get(),
+                     RectF(pad + 13.0f * sc, y + 24.0f * sc, content_w - 26.0f * sc, 20.0f * sc), &F.sf_left, &soft_br);
+        y += info_h + 10.0f * sc;
+
+        const float opt_row_h = 33.0f * sc;
+        const int total_rows = static_cast<int>(s.active_rows.size());
+        const int max_scroll = std::max(0, total_rows - kVisibleActiveRows);
+        const int scroll = std::clamp(s.active_scroll, 0, max_scroll);
+        const bool show_scroll = total_rows > kVisibleActiveRows;
+        const float list_w = show_scroll ? (content_w - 9.0f * sc) : content_w;
+        const float list_top = y;
+
+        for (int vi = 0; vi < kVisibleActiveRows && (scroll + vi) < total_rows; ++vi) {
+            int i = scroll + vi;
+            bool sel = (i == s.active_cursor);
+            float rh = opt_row_h - 3.0f * sc;
+            bool is_all = (i == 0);
+            draw_row_shell(pad, y, list_w, rh, sel, is_all ? Color(255, 255, 118, 134) : Color(255, 98, 218, 255));
+
+            const auto& r = s.active_rows[i];
+            g.DrawString(utf8_to_wide(r.label).c_str(), -1, sel ? F.row_sel.get() : F.row.get(),
+                         RectF(pad + 14.0f * sc, y, list_w * 0.62f, rh),
+                         &F.sf_left, sel ? &white_br : &soft_br);
+            if (!r.sub.empty()) {
+                g.DrawString(utf8_to_wide(r.sub).c_str(), -1, F.hint.get(),
+                             RectF(pad + list_w * 0.56f, y, list_w * 0.25f, rh),
+                             &F.sf_right, &muted_br);
+            }
+            if (!r.badge.empty()) {
+                Color bg = is_all ? Color(165, 86, 26, 36) : Color(155, 74, 48, 20);
+                Color bd = is_all ? Color(145, 255, 128, 138) : Color(135, 255, 206, 102);
+                Color fg = is_all ? Color(255, 255, 182, 186) : Color(255, 255, 220, 128);
+                if (r.badge == "None") {
+                    bg = Color(140, 34, 38, 52); bd = Color(60, 255, 255, 255); fg = Color(185, 178, 188, 208);
+                }
+                draw_pill_chip(g, *F.chip, F.sf_center, utf8_to_wide(r.badge),
+                               pad + list_w - 10.0f * sc, y + rh * 0.5f, 19.0f * sc, sc, bg, bd, fg);
+            }
+            y += opt_row_h;
+        }
+        if (s.active_count == 0) {
+            g.DrawString(L"No active mods right now — enable toggles in other tabs to manage them here",
+                         -1, F.sub.get(),
+                         RectF(pad, list_top + opt_row_h * 2.5f, list_w, opt_row_h * 4.0f),
+                         &F.sf_center, &muted_br);
+        }
+
+        if (show_scroll) {
+            float track_x = W - pad - 4.0f * sc;
+            float track_h = static_cast<float>(kVisibleActiveRows) * opt_row_h - 4.0f * sc;
+            SolidBrush tr_br(Color(45, 255, 255, 255));
+            fill_round(g, tr_br, track_x, list_top, 3.5f * sc, track_h, 2.0f * sc);
+            float frac = static_cast<float>(kVisibleActiveRows) / static_cast<float>(total_rows);
+            float thumb_h = std::max(20.0f * sc, track_h * frac);
+            float pos_frac = std::clamp(static_cast<float>(scroll) / static_cast<float>(max_scroll), 0.0f, 1.0f);
+            float thumb_y = list_top + (track_h - thumb_h) * pos_frac;
+            SolidBrush th_br(Color(225, 255, 108, 174));
+            fill_round(g, th_br, track_x, thumb_y, 3.5f * sc, thumb_h, 2.0f * sc);
+        }
+        y = list_top + static_cast<float>(kVisibleActiveRows) * opt_row_h;
+
     } else {
         // ---- MONEY 2x2 BALANCE CARDS ----
         const float bal_h = 92.0f * sc;
@@ -1090,6 +1177,8 @@ void render_menu(HWND hwnd, DibSurface& surf, UiFonts& F, const MenuState& s, co
         footer = L"Up/Down/PgDn Scroll  •  Left/Right Adjust  •  Enter Apply  •  Tab Switch";
     } else if (s.tab == MainTab::World) {
         footer = L"Up/Down Move  •  Left/Right Adjust  •  Enter Apply  •  Tab Switch";
+    } else if (s.tab == MainTab::Active) {
+        footer = L"Up/Down/PgDn Scroll  •  Enter Undo / Turn Off All  •  Tab Switch  •  F4 Close";
     } else if (s.money_input_mode != MoneyInputMode::None) {
         footer = L"0-9 Digits  •  Backspace Erase  •  Enter Apply  •  Esc Cancel";
     } else {

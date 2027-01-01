@@ -296,6 +296,21 @@ bool verify_pe_file(const std::filesystem::path& exe_path, std::string* report) 
     return true;
 }
 
+WorldStatus get_cached_status() {
+    WorldStatus ws{};
+    ws.valid           = g_bound.load(std::memory_order_relaxed);
+    ws.weather_idx     = g_weather_idx.load(std::memory_order_relaxed);
+    ws.weather_forced  = g_weather_forced.load(std::memory_order_relaxed);
+    ws.weather_frozen  = g_weather_frozen.load(std::memory_order_relaxed);
+    ws.rain_idx        = g_rain_idx.load(std::memory_order_relaxed);
+    ws.wind_idx        = g_wind_idx.load(std::memory_order_relaxed);
+    ws.wetness_idx     = g_wetness_idx.load(std::memory_order_relaxed);
+    ws.snow_idx        = g_snow_idx.load(std::memory_order_relaxed);
+    ws.time_preset_idx = g_time_idx.load(std::memory_order_relaxed);
+    ws.time_frozen     = g_time_frozen.load(std::memory_order_relaxed);
+    return ws;
+}
+
 WorldStatus read_status() {
     WorldStatus st{};
     st.weather_idx    = g_weather_idx.load(std::memory_order_relaxed);

@@ -9,6 +9,7 @@
 #include "../src/weather.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <string>
 
@@ -192,8 +193,9 @@ int main() {
     std::printf("[PASS] weapons catalog (%zu weapons) & weather presets (%d types)\n",
                 wcat.all().size(), mm::weather::kWeatherTypeCount);
 
-    // 8. Verify all 194/194 function signatures against local game_scarlett_master.exe
-    std::filesystem::path exe = R"(C:\Users\heman\games\GTA6.Xbox.v1.0.2.1-CYBERLEEK\game_scarlett_master.exe)";
+    // 8. Verify all 194/194 function signatures if GTA6_EXE env var points to game_scarlett_master.exe
+    const char* exe_env = std::getenv("GTA6_EXE");
+    std::filesystem::path exe = exe_env ? std::filesystem::path(exe_env) : std::filesystem::path("game_scarlett_master.exe");
     if (std::filesystem::exists(exe)) {
         std::string rep_w, rep_v, rep_p, rep_wea, rep_wpn, rep_d;
         bool w_ok   = mm::wallet::verify_pe_file(exe, &rep_w);

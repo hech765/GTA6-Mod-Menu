@@ -1,5 +1,6 @@
 param(
-    [switch]$Install
+    [switch]$Install,
+    [string]$ModsDir = $env:GTA6_MODS_DIR
 )
 
 $ErrorActionPreference = "Stop"
@@ -57,16 +58,16 @@ if ($LASTEXITCODE -ne 0) { throw "Failed to build test_mod_menu.exe" }
 if ($LASTEXITCODE -ne 0) { throw "Unit tests failed" }
 
 if ($Install) {
-    $modsDir = "C:\Users\heman\games\VODKA\mods"
-    if (-not (Test-Path $modsDir)) { throw "VODKA mods directory not found at $modsDir" }
+    if (-not $ModsDir) { throw "Specify -ModsDir <path-to-launcher-mods> or set GTA6_MODS_DIR" }
+    if (-not (Test-Path -LiteralPath $ModsDir)) { throw "Mods directory not found at $ModsDir" }
 
-    $oldMoneyAsi = Join-Path $modsDir "money_mod.asi"
+    $oldMoneyAsi = Join-Path $ModsDir "money_mod.asi"
     if (Test-Path -LiteralPath $oldMoneyAsi) {
-        $bakPath = Join-Path $modsDir "money_mod.asi.disabled"
+        $bakPath = Join-Path $ModsDir "money_mod.asi.disabled"
         Move-Item -LiteralPath $oldMoneyAsi -Destination $bakPath -Force
         Write-Host "Disabled legacy standalone plugin: money_mod.asi -> money_mod.asi.disabled"
     }
 
-    Copy-Item -LiteralPath $outAsi -Destination (Join-Path $modsDir "gta6_mod_menu.asi") -Force
-    Write-Host "Installed: $(Join-Path $modsDir 'gta6_mod_menu.asi')"
+    Copy-Item -LiteralPath $outAsi -Destination (Join-Path $ModsDir "gta6_mod_menu.asi") -Force
+    Write-Host "Installed: $(Join-Path $ModsDir 'gta6_mod_menu.asi')"
 }

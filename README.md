@@ -1,19 +1,20 @@
-# GTA VI Mod Menu (`gta6_mod_menu.asi` v1.9.0)
+# GTA VI Mod Menu (`gta6_mod_menu.asi` v1.11.0)
 
 Standalone, zero-idle-CPU native `.asi` mod menu for **GTA VI (Xbox Series 1.0.2.1)** on **VODKA** (or Larp / VIctory) — zero ViceHook/VISE or external DLL dependencies.
 
 ![GTA VI Mod Menu v1.9.0 Preview](docs/ui_preview.png)
 
 ## Highlights
-- **6-Tab Dark-Glass Overlay:** `VEHICLES | CAR MODS | WEAPONS | PLAYER | WORLD | MONEY`
+- **7-Tab Dark-Glass Overlay:** `VEHICLES | CAR MODS | WEAPONS | PLAYER | WORLD | MONEY | ACTIVE`
 - **Full In-Game Control Lock While Open:** Subclasses the game window `WndProc` and IAT-hooks `GetAsyncKeyState`, `GetRawInputData`, and `XInputGetState` so no keyboard, mouse, or controller inputs leak into the game while the menu is open (`F4` restores controls cleanly on release).
 - **Zero Idle Overhead:** 0% CPU when closed (DIB freed, thread sleeps `INFINITE`), strict dirty-rect GDI+ rendering while open, and non-blocking script-thread state machines (zero `Sleep()` calls on the game's script thread).
 - **194/194 Verified 1.0.2.1 Signatures:** Every hooked/invoked engine RVA is byte-verified against `game_scarlett_master.exe` at bind time and guarded with hardware VEH exception recovery (`seh_guard`).
 
 ## Features
-- **`VEHICLES` Tab (361 Vehicles / 17 Categories):**
+- **`VEHICLES` Tab (523 Vehicles / 18 Categories):**
   - Live search (`/` or `Ctrl+F`) by name, model code, category, or `0x...` hash (with raw custom model fallback).
-  - Includes all 34 verified Police / Emergency / Service preset vehicles (e.g., Police Buffalo STX Pursuit, Gauntlet Interceptor).
+  - **`Rare & Special` Category (162 Named Unobtainable Builds):** Spawn-only character, story, showroom, and real-world Artist Collaboration builds (`Dre'Quan's Dubsta (Widebody)`, `Freddie's / Fatstaks / Gilded / Red Queen Dubsta`, `Status RSX`, `Dolce Vita RSX`, `Itali RSX (Fang Stripes / Gellhorn Raceway Pro)`, `Raul's Tempesta`, `Dante's Vitello`, `Jason's Squalo`, `Artist Felipe Pantone Emerus`, `D*Face 'Shark Bait'`, etc.) fitted directly via `kAddPartRva` (bypassing mod-shop locks).
+  - **Police & Service Presets (34 Entries):** Includes all Police cruisers (`Police Buffalo`, `Police Lowline`, `Police Stanier`, `Police Granger`, `Police Gauntlet`, etc.) with automatic model-specific front pushbars/bullbars & police platereaders.
 - **`CAR MODS` Tab (17 Controls):**
   - **Apply Max Engine Upgrade** (performance-only, zero cosmetic changes)
   - **Cycle Real Game Body Kit** (cycles authentic in-game shop kits matched to vehicle class)
@@ -33,6 +34,8 @@ Standalone, zero-idle-CPU native `.asi` mod menu for **GTA VI (Xbox Series 1.0.2
   - Live Weather & Clock tiles, all **33** GTA VI `am_*` weather types with immediate cloud swap, Freeze / Release Weather, Rain Intensity (GPU timecycle modifiers), Wind Speed, Ground Wetness / Puddles, Snow / Frost Level, Trigger Lightning Flash, Time of Day presets, and Freeze Time.
 - **`MONEY` Tab:**
   - Live **Wallet (Cash)**, **Bank (BuckMe)**, **Stash**, and **Total Net** cards with quick add/subtract and custom exact `$` amount entry.
+- **`ACTIVE` Tab:**
+  - Live list of all currently active Player, Car Mod, and World overrides with per-mod **`Undo` / `Revert`** and a one-click **`Turn Off All Active Mods`** button.
 
 ## Controls
 - **`F4`** (or controller **`RB + D-Pad Up`**): Open / close Mod Menu

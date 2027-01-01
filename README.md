@@ -6,24 +6,6 @@ An all-in-one, lightweight in-game mod menu for **GTA VI** featuring a clean 7-t
 
 ---
 
-## Rare & Special Vehicles Showcase
-
-Spawn rare, missable, and unobtainable vehicles directly in front of you — complete with custom widebodies, locked liveries, and special builds that regular mod shops cannot create.
-
-### Dre'Quan's Widebody Dubsta
-Matte-black widebody Benefactor Dubsta with the unique Dre Hood, carbon flared arches, red-ringed off-road wheels, dual side-exit exhausts, and custom red interior.
-![Dre'Quan's Widebody Dubsta](docs/drequans_dubsta.webp)
-
-### Status RSX — Gellhorn International Raceway Track Variant
-Crimson, black, and gold `#27` ReVolt America / Status track-prepped Grotti Itali RSX from Gellhorn International Raceway (alongside **Dolce Vita RSX**, **Itali RSX — Gellhorn Raceway Pro**, **Grotti Monster**, and **Fang Stripes**).
-![Status RSX at Gellhorn International Raceway](docs/status_rsx_gellhorn.jpg)
-
-### Sharktooth Grotti Itali RSX (Rare Street-Racer Style)
-Weathered dark street-racer Itali RSX inspiration with shark-mouth bumper graphics, gold-lipped 5-spoke wheels, yellow calipers, and underglow — alongside 160+ other named Rare & Special spawns in the menu.
-![Sharktooth Grotti Itali RSX](docs/sharktooth_rsx.webp)
-
----
-
 ## Full Menu Overview (All 7 Tabs)
 
 ![All GTA VI Mod Menu Tabs](docs/ui_preview.png)

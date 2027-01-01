@@ -40,11 +40,23 @@ int main() {
     // 3. Vehicle catalog loading & live search filtering
     mm::vehicles::Catalog cat;
     cat.load();
-    CHECK(cat.all().size() == 361, "361 built-in GTA VI vehicles loaded");
-    CHECK(cat.categories().size() >= 18, "All + 17 categories loaded");
+    CHECK(cat.all().size() == 523, "523 built-in GTA VI vehicles loaded (361 base + 162 Rare & Special)");
+    CHECK(cat.categories().size() >= 19, "All + Rare & Special + 17 categories loaded");
+    CHECK(cat.categories()[1] == "Rare & Special", "Rare & Special category appears first after All");
 
     auto super_hits = cat.filter(0, "emerus");
     CHECK(!super_hits.empty() && super_hits[0].model == "emerus", "search 'emerus' finds Emerus first");
+
+    auto dre_hits = cat.filter(0, "dre'quan");
+    CHECK(!dre_hits.empty() && dre_hits[0].model == "dubsta" && !dre_hits[0].extra_parts.empty(),
+          "Dre'Quan's Dubsta searchable with widebody/Dre Hood parts");
+
+    auto rsx_hits = cat.filter(0, "status rsx");
+    CHECK(!rsx_hits.empty() && rsx_hits[0].model == "italirsx" && rsx_hits[0].extra_parts.size() == 1,
+          "Status RSX rare build loaded");
+
+    auto raul_hits = cat.filter(0, "raul");
+    CHECK(!raul_hits.empty() && raul_hits[0].model == "tempesta", "Raul's Tempesta loaded");
 
     auto comet_hits = cat.filter(0, "comet");
     CHECK(comet_hits.size() >= 2, "search 'comet' matches multiple Comet variants");
@@ -53,8 +65,9 @@ int main() {
     CHECK(!hex_hits.empty() && hex_hits[0].key == 0x96F79E5E3405B7E9ULL, "search by hex key works");
 
     auto police_hits = cat.filter(0, "police buffalo");
-    CHECK(!police_hits.empty() && police_hits[0].model == "buffalo6" && police_hits[0].presets.size() == 3,
-          "Police Buffalo has 3 official police preset hashes");
+    CHECK(!police_hits.empty() && police_hits[0].model == "buffalo6" &&
+          police_hits[0].presets.size() == 3 && police_hits[0].extra_parts.size() == 2,
+          "Police Buffalo has 3 police presets + 2 front bullbar parts");
 
     size_t preset_vehicles = 0;
     for (const auto& e : cat.all()) {

@@ -15,6 +15,7 @@ struct VehicleEntry {
     std::string display;
     uint64_t    key = 0;
     std::vector<uint32_t> presets;
+    std::vector<uint32_t> extra_parts;
     bool        is_large = false;
     bool        is_custom = false;
     std::string search_blob;

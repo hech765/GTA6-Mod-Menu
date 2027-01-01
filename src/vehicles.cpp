@@ -919,7 +919,8 @@ void Catalog::load(const std::filesystem::path& optional_extra_txt) {
     std::set<std::string> seen;
 
     auto add_entry = [&](const std::string& cat, const std::string& model, const std::string& display,
-                         uint64_t key_ov, const std::vector<uint32_t>& presets) {
+                         uint64_t key_ov, const std::vector<uint32_t>& presets,
+                         const std::vector<uint32_t>& extras = {}) {
         if (model.empty()) return;
         std::string dedup = to_lower_ascii(cat) + "|" + to_lower_ascii(model) + "|" + to_lower_ascii(display);
         if (!seen.insert(dedup).second) return;
@@ -931,18 +932,24 @@ void Catalog::load(const std::filesystem::path& optional_extra_txt) {
         e.key = key_ov ? key_ov : model_key(model);
         if (e.key == 0) return;
         e.presets = presets;
-        e.is_large = is_large_category(e.category);
+        e.extra_parts = extras;
+        static constexpr const char* kLargeModels[] = {
+            "supervolito","volatus","maverick","seasparrow","shamal","nimbus","mallard","duster","mammatus",
+            "phantom3","boxville","squalo","airgator","lurepredator","skivvy","rhode","marshall"
+        };
+        bool large_model = false;
+        for (const char* lm : kLargeModels) { if (model == lm) { large_model = true; break; } }
+        e.is_large = is_large_category(e.category) || large_model;
         e.search_blob = to_lower_ascii(e.display + " " + e.model + " " + e.category);
         entries_.push_back(std::move(e));
         cat_set.insert(cat.empty() ? "Other" : cat);
     };
 
     for (const auto& b : kBuiltinVehicles) {
-        std::vector<uint32_t> ps;
-        for (uint32_t h : b.presets) {
-            if (h != 0) ps.push_back(h);
-        }
-        add_entry(b.category, b.model, b.display, b.key_override, ps);
+        std::vector<uint32_t> ps, ex;
+        for (uint32_t h : b.presets) if (h != 0) ps.push_back(h);
+        for (uint32_t h : b.extra_parts) if (h != 0) ex.push_back(h);
+        add_entry(b.category, b.model, b.display, b.key_override, ps, ex);
     }
 
     if (!optional_extra_txt.empty() && std::filesystem::exists(optional_extra_txt)) {
@@ -998,7 +1005,7 @@ void Catalog::load(const std::filesystem::path& optional_extra_txt) {
     }
 
     static constexpr const char* kPreferredOrder[] = {
-        "Super", "Sports", "Sports Classics", "Muscle", "Coupes & Sedans",
+        "Rare & Special", "Super", "Sports", "Sports Classics", "Muscle", "Coupes & Sedans",
         "SUVs & Pickups", "Motorcycles & Bicycles", "Off-Road",
         "Helicopters", "Planes", "Boats", "Police & Service",
         "Emergency & Military", "Vans & Buses", "Industrial & Utility",
@@ -1217,6 +1224,8 @@ SpawnReport spawn_in_front_of_player(const VehicleEntry& entry, const Config& cf
     };
 
     const bool has_presets = !entry.presets.empty();
+    const bool has_extras  = !entry.extra_parts.empty();
+    const bool mods_ready  = g_mods_ok.load(std::memory_order_acquire);
     uint32_t preset_hash = 0;
     int preset_idx = 0;
     if (has_presets) {
@@ -1231,14 +1240,56 @@ SpawnReport spawn_in_front_of_player(const VehicleEntry& entry, const Config& cf
         return " (Variant " + std::to_string(preset_idx + 1) + "/" + std::to_string(entry.presets.size()) + ")";
     };
 
+    // Snapshot vehicle pool before spawning if we need to fit Rare/Special parts or Police bullbars
+    RawVehiclePool before_raw{};
+    std::vector<uint32_t> before_slots;
+    bool have_snap = false;
+    if ((has_presets || has_extras) && mods_ready && read_raw_vehicle_pool(base, before_raw)) {
+        before_slots.resize(before_raw.capacity);
+        have_snap = wallet::peek_memory(before_raw.slots, before_slots.data(), before_slots.size() * sizeof(uint32_t));
+    }
+
+    auto apply_post_spawn = [&](bool apply_preset_too) -> int {
+        if (!have_snap || !mods_ready) return 0;
+        uintptr_t spawned_ent = 0;
+        uint32_t spawned_ecs = 0;
+        for (int attempt = 0; attempt < 22; ++attempt) {
+            Sleep(110);
+            if (find_newly_spawned_near(base, before_raw, before_slots, sx, sy, sz, spawned_ent, spawned_ecs)) {
+                break;
+            }
+        }
+        if (!spawned_ent || !spawned_ecs) {
+            Logger::write("vehicles: post-spawn could not locate '%s' within 2.4s", entry.display.c_str());
+            return 0;
+        }
+        Sleep(80);
+        int applied_count = 0;
+        dispatch::run_sync([&] {
+            if (apply_preset_too && preset_hash != 0) {
+                if (guarded_apply_preset(base, spawned_ent, preset_hash)) ++applied_count;
+            }
+            if (has_extras) {
+                uintptr_t comp = guarded_mod_comp(base, spawned_ecs);
+                for (uint32_t ph : entry.extra_parts) {
+                    if (!ph) continue;
+                    bool ok_p = (comp != 0) && guarded_add_part_on_comp(base, comp, ph);
+                    if (!ok_p) ok_p = guarded_apply_preset(base, spawned_ent, ph);
+                    if (ok_p) ++applied_count;
+                }
+            }
+        }, 500);
+        Logger::write("vehicles: post-spawn '%s' ecs=0x%X applied=%d/%zu (preset=%d)",
+                      entry.display.c_str(), spawned_ecs, applied_count, entry.extra_parts.size(),
+                      apply_preset_too ? 1 : 0);
+        return applied_count;
+    };
+
     uint32_t req_id = 0xFFFFFFFFu;
     int status = -1;
     DWORD code = 0;
 
     // 1. Primary path for Police/Service/Special presets: Rockstar's native atomic preset spawn.
-    //    Sets flags[0x46-0x38]=1 + model=preset_hash (exact mirror of game spawner 0x1429FF9F0),
-    //    so the engine resolves the model, applies emergency/police flags, and spawns the full
-    //    preset from frame 0 with 0 ms delay and zero pool polling.
     if (has_presets) {
         const uint64_t preset_arg = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(preset_hash)));
         bool ok_p = submit_request(preset_arg, 1u, 0u, req_id, status, code);
@@ -1249,6 +1300,7 @@ SpawnReport spawn_in_front_of_player(const VehicleEntry& entry, const Config& cf
             rep.ok = true;
             rep.request_id = req_id;
             rep.status_code = status;
+            if (has_extras) apply_post_spawn(false);
             rep.message = "Spawned " + entry.display + variant_suffix();
             Logger::write("vehicles: native preset spawn '%s' (preset=0x%08X %d/%zu, mode=preset) at (%.1f, %.1f, %.1f) -> status=%d req=%u",
                           entry.display.c_str(), preset_hash, preset_idx + 1, entry.presets.size(),
@@ -1262,6 +1314,7 @@ SpawnReport spawn_in_front_of_player(const VehicleEntry& entry, const Config& cf
                 rep.ok = true;
                 rep.request_id = req_id;
                 rep.status_code = status;
+                if (has_extras) apply_post_spawn(false);
                 rep.message = "Spawned " + entry.display + variant_suffix();
                 Logger::write("vehicles: native preset spawn '%s' (preset=0x%08X %d/%zu, mode=variation) at (%.1f, %.1f, %.1f) -> status=%d req=%u",
                               entry.display.c_str(), preset_hash, preset_idx + 1, entry.presets.size(),
@@ -1273,16 +1326,7 @@ SpawnReport spawn_in_front_of_player(const VehicleEntry& entry, const Config& cf
         }
     }
 
-    // 2. Normal vehicles (or fallback if a custom preset hash wasn't accepted natively)
-    const bool want_post_apply = has_presets && g_mods_ok.load(std::memory_order_acquire);
-    RawVehiclePool before_raw{};
-    std::vector<uint32_t> before_slots;
-    bool have_snap = false;
-    if (want_post_apply && read_raw_vehicle_pool(base, before_raw)) {
-        before_slots.resize(before_raw.capacity);
-        have_snap = wallet::peek_memory(before_raw.slots, before_slots.data(), before_slots.size() * sizeof(uint32_t));
-    }
-
+    // 2. Normal vehicles, Rare & Special builds (base + unshoppable extra_parts), or preset fallback
     bool ok = submit_request(entry.key, 0u, 0u, req_id, status, code);
     if (!ok) {
         Logger::write("vehicles: submit faulted for '%s' (0x%016llX) code=0x%08lX",
@@ -1300,28 +1344,12 @@ SpawnReport spawn_in_front_of_player(const VehicleEntry& entry, const Config& cf
                   sx, sy, sz, status, req_id);
 
     if (rep.ok) {
-        if (want_post_apply && have_snap) {
-            uintptr_t spawned_ent = 0;
-            uint32_t spawned_ecs = 0;
-            for (int attempt = 0; attempt < 20; ++attempt) {
-                Sleep(125);
-                if (find_newly_spawned_near(base, before_raw, before_slots, sx, sy, sz, spawned_ent, spawned_ecs)) {
-                    break;
-                }
-            }
-            if (spawned_ent != 0) {
-                Sleep(80);
-                bool applied = false;
-                dispatch::run_sync([&] { applied = guarded_apply_preset(base, spawned_ent, preset_hash); }, 400);
-                Logger::write("vehicles: fallback applied %s preset 0x%08X (%d/%zu) on ent=0x%llX ecs=0x%X -> %s",
-                              entry.display.c_str(), preset_hash, preset_idx + 1, entry.presets.size(),
-                              static_cast<unsigned long long>(spawned_ent), spawned_ecs,
-                              applied ? "ok" : "fail");
+        if ((has_presets || has_extras) && have_snap && mods_ready) {
+            int n = apply_post_spawn(has_presets);
+            if (n > 0) {
                 rep.message = "Spawned " + entry.display + variant_suffix();
             } else {
-                Logger::write("vehicles: fallback could not locate spawned '%s' within 2.5s to apply preset 0x%08X",
-                              entry.display.c_str(), preset_hash);
-                rep.message = "Spawned " + entry.display + " (base model; preset timed out)";
+                rep.message = "Spawned " + entry.display + " (base model; parts timed out)";
             }
         } else {
             rep.message = "Spawned " + entry.display;
